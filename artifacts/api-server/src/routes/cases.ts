@@ -76,12 +76,15 @@ router.get("/cases", authenticate, async (req, res): Promise<void> => {
     conditions.push(eq(casesTable.assignedTo, query.agentId as number));
   }
 
-  if (query.status) {
-    conditions.push(eq(casesTable.status, query.status as any));
+  const statusVal = query.status && query.status !== "null" ? query.status : null;
+  const searchVal = query.search && query.search !== "null" ? query.search : null;
+
+  if (statusVal) {
+    conditions.push(eq(casesTable.status, statusVal as any));
   }
 
-  if (query.search) {
-    const searchTerm = `%${query.search}%`;
+  if (searchVal) {
+    const searchTerm = `%${searchVal}%`;
     conditions.push(
       or(
         ilike(casesTable.clientName, searchTerm),
