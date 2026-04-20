@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
-import { useGetMe, User } from "@workspace/api-client-react";
+import React, { createContext, useContext, useState } from "react";
+import { setAuthTokenGetter, useGetMe, User } from "@workspace/api-client-react";
 
 interface AuthContextType {
   user: User | null;
@@ -13,7 +13,9 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setTokenState] = useState<string | null>(() => {
-    return localStorage.getItem("token");
+    const stored = localStorage.getItem("token");
+    if (stored) setAuthTokenGetter(() => stored);
+    return stored;
   });
 
   const { data: user, isLoading: isUserLoading } = useGetMe({
@@ -26,8 +28,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setToken = (newToken: string | null) => {
     if (newToken) {
       localStorage.setItem("token", newToken);
+      setAuthTokenGetter(() => newToken);
     } else {
       localStorage.removeItem("token");
+      setAuthTokenGetter(() => null);
     }
     setTokenState(newToken);
   };
@@ -35,15 +39,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = () => {
     setToken(null);
   };
-
-  // If we have a token but fetching the user fails (e.g. token expired), clear token
-  useEffect(() => {
-    if (token && !isUserLoading && !user) {
-      // In a real app we'd check error status, but for this simple app
-      // if query finishes and no user, we assume invalid token
-      // setToken(null); 
-    }
-  }, [token, isUserLoading, user]);
 
   return (
     <AuthContext.Provider
