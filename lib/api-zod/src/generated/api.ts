@@ -35,6 +35,18 @@ export const LoginResponse = zod.object({
 });
 
 /**
+ * @summary Change own password
+ */
+export const ChangePasswordBody = zod.object({
+  currentPassword: zod.string(),
+  newPassword: zod.string(),
+});
+
+export const ChangePasswordResponse = zod.object({
+  message: zod.string(),
+});
+
+/**
  * @summary Get current user
  */
 export const GetMeResponse = zod.object({

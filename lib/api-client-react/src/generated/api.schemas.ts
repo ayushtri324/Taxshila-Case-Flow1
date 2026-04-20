@@ -13,6 +13,15 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface SuccessResponse {
+  message: string;
+}
+
+export interface ChangePasswordBody {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export interface LoginBody {
   email: string;
   password: string;

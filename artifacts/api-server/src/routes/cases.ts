@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { db, casesTable, usersTable, followUpsTable } from "@workspace/db";
-import { eq, and, ilike, or, sql } from "drizzle-orm";
+import { eq, and, ilike, or, sql, inArray } from "drizzle-orm";
 import { authenticate, requireAdmin } from "../middlewares/auth";
 import {
   CreateCaseBody,
@@ -110,14 +110,14 @@ router.get("/cases", authenticate, async (req, res): Promise<void> => {
       const agents = await db
         .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
         .from(usersTable)
-        .where(sql`${usersTable.id} = ANY(${agentIds})`);
+        .where(inArray(usersTable.id, agentIds));
       agentMap = Object.fromEntries(agents.map((a) => [a.id, a]));
     }
 
     const followUps = await db
       .select()
       .from(followUpsTable)
-      .where(sql`${followUpsTable.caseId} = ANY(${caseIds})`);
+      .where(inArray(followUpsTable.caseId, caseIds));
 
     for (const f of followUps) {
       if (!followUpMap[f.caseId]) followUpMap[f.caseId] = [];

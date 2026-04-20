@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { authenticate, generateToken } from "../middlewares/auth";
-import { LoginBody } from "@workspace/api-zod";
+import { LoginBody, ChangePasswordBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
 
@@ -68,6 +68,45 @@ router.get("/auth/me", authenticate, async (req, res): Promise<void> => {
     role: user.role,
     createdAt: user.createdAt.toISOString(),
   });
+});
+
+router.post("/auth/change-password", authenticate, async (req, res): Promise<void> => {
+  const parsed = ChangePasswordBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid request body" });
+    return;
+  }
+
+  const { currentPassword, newPassword } = parsed.data;
+
+  const [user] = await db
+    .select()
+    .from(usersTable)
+    .where(eq(usersTable.id, req.user!.userId));
+
+  if (!user) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+
+  const valid = await bcrypt.compare(currentPassword, user.password);
+  if (!valid) {
+    res.status(400).json({ error: "Current password is incorrect" });
+    return;
+  }
+
+  if (newPassword.length < 6) {
+    res.status(400).json({ error: "New password must be at least 6 characters" });
+    return;
+  }
+
+  const hashed = await bcrypt.hash(newPassword, 10);
+  await db
+    .update(usersTable)
+    .set({ password: hashed })
+    .where(eq(usersTable.id, req.user!.userId));
+
+  res.json({ message: "Password updated successfully" });
 });
 
 export default router;

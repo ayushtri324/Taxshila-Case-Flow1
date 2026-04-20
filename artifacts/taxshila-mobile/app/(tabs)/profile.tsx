@@ -1,12 +1,16 @@
 import { Feather } from "@expo/vector-icons";
+import { useChangePassword } from "@workspace/api-client-react";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -45,6 +49,33 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const router = useRouter();
+
+  const [showPwModal, setShowPwModal] = useState(false);
+  const [currentPw, setCurrentPw] = useState("");
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [pwError, setPwError] = useState("");
+
+  const changePwMutation = useChangePassword({
+    mutation: {
+      onSuccess: () => {
+        Alert.alert("Success", "Password updated successfully.");
+        setShowPwModal(false);
+        setCurrentPw(""); setNewPw(""); setConfirmPw(""); setPwError("");
+      },
+      onError: (err: any) => {
+        setPwError(err?.error || "Failed to update password");
+      },
+    },
+  });
+
+  const handleChangePw = () => {
+    if (!currentPw || !newPw || !confirmPw) { setPwError("All fields are required"); return; }
+    if (newPw !== confirmPw) { setPwError("New passwords do not match"); return; }
+    if (newPw.length < 6) { setPwError("Password must be at least 6 characters"); return; }
+    setPwError("");
+    changePwMutation.mutate({ data: { currentPassword: currentPw, newPassword: newPw } });
+  };
 
   const handleLogout = () => {
     Alert.alert("Sign Out", "Are you sure you want to sign out?", [
@@ -109,6 +140,11 @@ export default function ProfileScreen() {
           label="My Cases"
           onPress={() => router.push("/(tabs)/cases")}
         />
+        <MenuItem
+          icon="lock"
+          label="Change Password"
+          onPress={() => setShowPwModal(true)}
+        />
       </View>
 
       <View
@@ -128,6 +164,65 @@ export default function ProfileScreen() {
           destructive
         />
       </View>
+
+      <Modal
+        visible={showPwModal}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setShowPwModal(false)}
+      >
+        <View style={[styles.modal, { backgroundColor: colors.background }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.modalTitle, { color: colors.foreground }]}>Change Password</Text>
+            <TouchableOpacity onPress={() => { setShowPwModal(false); setCurrentPw(""); setNewPw(""); setConfirmPw(""); setPwError(""); }}>
+              <Feather name="x" size={22} color={colors.foreground} />
+            </TouchableOpacity>
+          </View>
+          <ScrollView style={styles.modalBody} keyboardShouldPersistTaps="handled">
+            <Text style={[styles.label, { color: colors.foreground }]}>Current Password</Text>
+            <TextInput
+              style={[styles.input, { borderColor: colors.border, color: colors.foreground, backgroundColor: colors.card }]}
+              placeholder="••••••••"
+              placeholderTextColor={colors.mutedForeground}
+              value={currentPw}
+              onChangeText={setCurrentPw}
+              secureTextEntry
+            />
+            <Text style={[styles.label, { color: colors.foreground }]}>New Password</Text>
+            <TextInput
+              style={[styles.input, { borderColor: colors.border, color: colors.foreground, backgroundColor: colors.card }]}
+              placeholder="••••••••"
+              placeholderTextColor={colors.mutedForeground}
+              value={newPw}
+              onChangeText={setNewPw}
+              secureTextEntry
+            />
+            <Text style={[styles.label, { color: colors.foreground }]}>Confirm New Password</Text>
+            <TextInput
+              style={[styles.input, { borderColor: colors.border, color: colors.foreground, backgroundColor: colors.card }]}
+              placeholder="••••••••"
+              placeholderTextColor={colors.mutedForeground}
+              value={confirmPw}
+              onChangeText={setConfirmPw}
+              secureTextEntry
+            />
+            {!!pwError && (
+              <Text style={[styles.pwError, { color: colors.destructive }]}>{pwError}</Text>
+            )}
+            <TouchableOpacity
+              style={[styles.saveBtn, { backgroundColor: colors.primary }, changePwMutation.isPending && { opacity: 0.6 }]}
+              onPress={handleChangePw}
+              disabled={changePwMutation.isPending}
+              activeOpacity={0.8}
+            >
+              {changePwMutation.isPending
+                ? <ActivityIndicator color="#fff" />
+                : <Text style={styles.saveBtnText}>Update Password</Text>
+              }
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+      </Modal>
 
       <Text style={[styles.version, { color: colors.mutedForeground }]}>
         Taxshila v1.0 • {user?.role === "admin" ? "Admin" : "Agent"} Portal
@@ -200,4 +295,36 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     marginTop: 32,
   },
+  modal: { flex: 1, paddingTop: 20 },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    marginBottom: 20,
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  modalBody: { paddingHorizontal: 20 },
+  label: { fontSize: 13, fontFamily: "Inter_600SemiBold", marginBottom: 8 },
+  input: {
+    height: 46,
+    borderWidth: 1.5,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    marginBottom: 16,
+  },
+  pwError: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 12 },
+  saveBtn: {
+    height: 50,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+    marginBottom: 32,
+  },
+  saveBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_600SemiBold" },
 });
