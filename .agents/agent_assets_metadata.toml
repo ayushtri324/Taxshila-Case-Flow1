@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "IhcP9UDGNEZMOhjZD7ylw"
+uri = "file://artifacts/taxshila-mobile/assets/images/icon.png"
+type = "image"
+title = "taxshila app icon"
